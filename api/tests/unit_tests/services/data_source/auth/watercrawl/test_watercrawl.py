@@ -222,13 +222,15 @@ class TestWatercrawlAuth:
             ("https://app.watercrawl.dev", "https://app.watercrawl.dev/api/v1/core/crawl-requests/"),
             ("https://app.watercrawl.dev/", "https://app.watercrawl.dev/api/v1/core/crawl-requests/"),
             ("https://app.watercrawl.dev//", "https://app.watercrawl.dev/api/v1/core/crawl-requests/"),
+            ("https://crawl.example/prefix", "https://crawl.example/prefix/api/v1/core/crawl-requests/"),
+            ("https://crawl.example/prefix/", "https://crawl.example/prefix/api/v1/core/crawl-requests/"),
         ],
     )
     @patch("services.data_source.auth.watercrawl.watercrawl.ssrf_proxy.get", autospec=True)
-    def test_should_use_urljoin_for_url_construction(
+    def test_should_keep_the_base_path_when_building_the_validation_url(
         self, mock_get: MagicMock, base_url: str, expected_url: str
     ) -> None:
-        """Test that urljoin is used correctly for URL construction with various base URLs"""
+        """A path prefix on the configured base stays in the validation URL."""
         mock_get.return_value = httpx.Response(200)
 
         credentials = _credentials(base_url=base_url)

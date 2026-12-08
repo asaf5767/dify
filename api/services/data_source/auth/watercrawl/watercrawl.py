@@ -1,7 +1,6 @@
 import json
 from http import HTTPStatus
 from typing import Never
-from urllib.parse import urljoin
 
 import httpx
 
@@ -32,7 +31,7 @@ class WatercrawlAuth:
 
     def validate_credentials(self) -> bool:
         headers = self._prepare_headers()
-        url = urljoin(self.base_url, "/api/v1/core/crawl-requests/")
+        url = self._build_url("/api/v1/core/crawl-requests/")
         response = self._get_request(url, headers)
         if response.status_code == 200:
             return True
@@ -41,6 +40,16 @@ class WatercrawlAuth:
 
     def _prepare_headers(self):
         return {"Content-Type": "application/json", "X-API-KEY": self.api_key}
+
+    def _build_url(self, path: str) -> str:
+        """Join the configured base to an API path and keep a path prefix on the base.
+
+        Preconditions: ``path`` is a Watercrawl API path. Postconditions: exactly one
+        slash separates the base from the path, and a base such as
+        ``https://crawl.example/prefix/`` stays under ``/prefix``.
+        """
+
+        return f"{self.base_url.rstrip('/')}/{path.lstrip('/')}"
 
     def _get_request(self, url, headers):
         return ssrf_proxy.get(url, headers=headers, timeout=_CREDENTIAL_TIMEOUT, max_retries=0)

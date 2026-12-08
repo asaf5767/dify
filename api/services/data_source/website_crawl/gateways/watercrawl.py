@@ -5,7 +5,6 @@ from collections.abc import Generator
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
-from urllib.parse import urljoin
 
 import httpx
 
@@ -217,8 +216,15 @@ class WaterCrawlGateway:
 
 
 def _url(credential: ProviderCredential, endpoint: str) -> str:
-    # With no configured base URL this is a relative URL, which the HTTP layer rejects.
-    return urljoin(credential.base_url or "", endpoint)
+    """Join a configured base to an API path and keep a path prefix on the base.
+
+    Preconditions: ``endpoint`` is a Watercrawl API path. With no configured base the
+    result stays relative, which the HTTP layer rejects. Postconditions: exactly one
+    slash separates the base from the endpoint, and a base such as
+    ``https://crawl.example/prefix/`` stays under ``/prefix``.
+    """
+
+    return f"{(credential.base_url or '').rstrip('/')}/{endpoint.lstrip('/')}"
 
 
 def _headers(credential: ProviderCredential) -> dict[str, str]:

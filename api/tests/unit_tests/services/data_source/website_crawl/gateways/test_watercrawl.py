@@ -46,6 +46,22 @@ def _job(status: str, **extra: object) -> dict[str, object]:
     return {"uuid": "job-1", "status": status, **extra}
 
 
+def test_keeps_a_path_prefix_on_the_configured_base() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"uuid": "job-1"})
+
+    _gateway(handler).start_crawl(
+        _credential(base_url="https://crawl.example/prefix/"),
+        "https://example.com",
+        CrawlOptions(),
+    )
+
+    assert str(requests[0].url) == "https://crawl.example/prefix/api/v1/core/crawl-requests/"
+
+
 def test_sends_spider_options_for_a_sub_page_crawl() -> None:
     requests: list[httpx.Request] = []
 
