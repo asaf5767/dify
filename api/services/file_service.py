@@ -18,7 +18,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from constants import DOCUMENT_EXTENSIONS
 from services.entities.upload_file import CreatedUploadArtifact, FileUploadActor, UploadFileRecord
 from services.errors.file import FileNotExistsError, UnsupportedFileTypeError
-from services.file_upload_policy import FileUploadPolicy
+from services.file_upload_policy import FileUploadPolicy, bounded_extension
 
 logger = logging.getLogger(__name__)
 PREVIEW_WORDS_LIMIT = 3000
@@ -205,10 +205,16 @@ class FileService:
 
     @staticmethod
     def reserved_upload_key(*, tenant_id: str, file_id: str, filename: str) -> str:
-        """Return the deterministic key for an admitted tenant and reserved UUID."""
+        """Return the deterministic key for an admitted tenant and reserved UUID.
+
+        Preconditions: ``file_id`` is a UUID and ``filename`` contains no path
+        separators or control characters. Postconditions: the key uses the bounded
+        upload suffix, so a 36-character tenant id keeps the key within 255 characters.
+        Invalid ids and filenames raise ``ValueError`` and no key is returned.
+        """
         if any(char in filename for char in ("/", "\\", "\x00", "\r", "\n")):
             raise ValueError("Filename contains invalid characters")
-        extension = os.path.splitext(filename)[1].lstrip(".").lower()
+        extension = bounded_extension(filename)
         return f"upload_files/{tenant_id}/{UUID(file_id)}.{extension}"
 
     def upload_text(self, *, actor: FileUploadActor, tenant_id: str, text: str, text_name: str) -> UploadFileRecord:

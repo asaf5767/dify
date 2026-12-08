@@ -210,6 +210,27 @@ def test_upload_file_publishes_detached_metadata_after_blob_write(
     assert dependencies.sign_file.calls == [result.id]
 
 
+def test_upload_file_keeps_a_long_suffix_inside_the_stored_key(
+    file_service: FileService,
+) -> None:
+    tenant_id = "11111111-1111-1111-1111-111111111111"
+
+    result = file_service.upload_file(
+        actor=_actor(),
+        tenant_id=tenant_id,
+        filename="report." + ("x" * 180),
+        content=b"text",
+        mimetype="text/plain",
+    )
+
+    assert result.extension == "x" * 168
+    assert len(result.name) <= 255
+    assert len(result.key) <= 255
+    assert result.key.startswith(f"upload_files/{tenant_id}/")
+    assert result.key.endswith(f".{result.extension}")
+    assert result.name.endswith("." + result.extension)
+
+
 def test_upload_file_preserves_explicit_source_url(
     file_service: FileService,
     dependencies: _Dependencies,
